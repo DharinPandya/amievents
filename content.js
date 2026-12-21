@@ -10,8 +10,8 @@
 
     // Calls go to the first number. WhatsApp uses its own number.
     PHONES: [
-      { display: '+91 98791 83435', tel: '+919879183435' },
-      { display: '+91 99988 44011', tel: '+919998844011' }
+      { display: '+91 8200315476', tel: '+918200315476' },
+      { display: '+91 8200315476', tel: '+918200315476' }
     ],
     WHATSAPP: '918200315476', // country code + number, no + or spaces
     EMAIL: 'amievents2131@gmail.com',
