@@ -18,7 +18,7 @@
   const waBase = 'https://wa.me/' + K.WHATSAPP;
   const waLink = (t) => waBase + '?text=' + encodeURIComponent(t);
   const tel = 'tel:' + phone.tel;
-  const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(K.MAP_QUERY);
+  const dir = K.MAPS_LINK || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(K.MAP_QUERY));
 
   $('tbPhone').textContent = phone.display; $('tbPhone').href = tel;
   $('tbMail').textContent = K.EMAIL; $('tbMail').href = 'mailto:' + K.EMAIL;

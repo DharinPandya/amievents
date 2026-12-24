@@ -16,6 +16,8 @@
     WHATSAPP: '918200315476', // country code + number, no + or spaces
     EMAIL: 'amievents2131@gmail.com',
     ADDRESS_LINES: ['20, Suramya Gold, Nr. Sola Bhagwat Main Gate', 'Sola Road, Ahmedabad, Gujarat, India - 380060'],
+    // Optional: paste your Google Maps share link here (Google Maps > Share > Copy link). Leave '' to search by address.
+    MAPS_LINK: '',
     MAP_QUERY: '20, Suramya Gold, Near Sola Bhagwat, S.G. Highway, Sola Road, Ahmedabad 380060',
     HOURS: ['Mon - Sat: 10:00 AM - 8:00 PM', 'Sunday: 10:00 AM - 6:00 PM'],
 
