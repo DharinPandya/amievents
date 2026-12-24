@@ -10,7 +10,6 @@
 
     // Calls go to the first number. WhatsApp uses its own number.
     PHONES: [
-      { display: '+91 8200315476', tel: '+918200315476' },
       { display: '+91 8200315476', tel: '+918200315476' }
     ],
     WHATSAPP: '918200315476', // country code + number, no + or spaces

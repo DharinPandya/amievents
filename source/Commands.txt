@@ -1,3 +1,0 @@
-npm i
-npm run dev - development server
-ctrl + c - exit server
