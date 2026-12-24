@@ -24,6 +24,22 @@
     FACEBOOK: 'https://www.facebook.com/amievents.india/',
     YOUTUBE: 'https://www.youtube.com/@amievents4892',
 
+    // Your Google review link. Easiest: you can also change it any time in the admin page (section 5).
+    // Leave '' to use a Google search for your reviews until you have the real link.
+    GOOGLE_REVIEW: '',
+
+    // Pictures that fade in turn on the first page (first one shows first).
+    HERO_IMAGES: ['images/hero.jpg', 'images/p7.jpg', 'images/p8.jpg', 'images/p3.jpg'],
+
+    // The sliding "What We're Known For" cards. Edit the words or pictures here.
+    KNOWN_FOR: [
+      { title: 'Mandap & Stage Design', text: 'Grand mandaps and stages designed around your theme, your family traditions and your venue.', img: 'images/p8.jpg' },
+      { title: 'Couple Entries & Sparkle', text: 'Bridal and groom entries with cold pyro, flowers and music that make the first moment unforgettable.', img: 'images/p7.jpg' },
+      { title: 'Haldi, Mehndi & Sangeet', text: 'Colourful, flower-filled setups for every pre-wedding function, all planned by one team.', img: 'images/p5.jpg' },
+      { title: 'Rituals Done Right', text: 'We coordinate every ritual and priest arrangement so the ceremonies run smoothly and respectfully.', img: 'images/p9.jpg' },
+      { title: 'Every Celebration, One Team', text: 'Weddings, receptions, family functions, cultural, corporate and reunion events across Ahmedabad.', img: 'images/p10.jpg' }
+    ],
+
     RATING: { score: '4.9', count: '91', where: 'Justdial' },
 
     // Categories. "cover" is the default cover picture; the admin page can replace it any time.

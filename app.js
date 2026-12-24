@@ -228,32 +228,226 @@
   const toggleSide = () => sideBar.classList.toggle('show', window.scrollY > Math.max(200, heroEl.offsetHeight * 0.7));
   toggleSide(); window.addEventListener('scroll', toggleSide, { passive: true });
 
-  // ---------- videos ----------
-  async function loadVideos() {
-    const grid = $('videoGrid');
-    let rows = [];
-    if (sb) { const { data, error } = await sb.from('videos').select('*').order('sort').order('created_at', { ascending: false }); if (!error && data) rows = data; }
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- sliders (arrows + gentle auto-slide) ----------
+  function carousel(track, auto) {
+    const wrap = track.parentElement;
+    const prev = wrap.querySelector('.car-b.prev'), next = wrap.querySelector('.car-b.next');
+    const step = () => {
+      const c = track.firstElementChild;
+      return c ? c.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0) : track.clientWidth;
+    };
+    const can = () => track.scrollWidth > track.clientWidth + 6;
+    const go = (d) => {
+      if (d > 0 && track.scrollLeft + track.clientWidth >= track.scrollWidth - 6) track.scrollTo({ left: 0, behavior: 'smooth' });
+      else if (d < 0 && track.scrollLeft <= 6) track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+      else track.scrollBy({ left: d * step(), behavior: 'smooth' });
+    };
+    prev.onclick = () => go(-1); next.onclick = () => go(1);
+    const upd = () => { prev.hidden = next.hidden = !can(); };
+    track.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    new MutationObserver(upd).observe(track, { childList: true });
+    upd();
+    let paused = false, seen = false, resume;
+    const hold = (ms) => { paused = true; clearTimeout(resume); if (ms) resume = setTimeout(() => (paused = false), ms); };
+    wrap.addEventListener('mouseenter', () => hold(0), { passive: true });
+    wrap.addEventListener('mouseleave', () => { paused = false; });
+    ['touchstart', 'pointerdown', 'wheel'].forEach((e) => wrap.addEventListener(e, () => hold(9000), { passive: true }));
+    new IntersectionObserver((es) => { seen = es[0].isIntersecting; }, { threshold: 0.25 }).observe(wrap);
+    if (auto && !reduce) setInterval(() => {
+      if (!paused && seen && can() && !document.hidden && !document.body.classList.contains('modal')) go(1);
+    }, auto);
+    return { go, step, can };
+  }
+
+  // ---------- fade-up on scroll ----------
+  const REVEAL = '.head,.about>div,.about-img,.val,.mini div,.scard,.vtabs,.car,.cbox,.vmore,.foot,.dots';
+  const revIO = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver((es) => {
+    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revIO.unobserve(e.target); } });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;
+  function markReveal(root) {
+    if (!revIO) return;
+    const list = [];
+    if (root.matches && root.matches(REVEAL)) list.push(root);
+    root.querySelectorAll && root.querySelectorAll(REVEAL).forEach((n) => list.push(n));
+    list.forEach((n) => {
+      if (n.classList.contains('rv')) return;
+      const idx = n.parentElement ? Array.prototype.indexOf.call(n.parentElement.children, n) : 0;
+      n.style.animationDelay = (idx % 6) * 0.09 + 's';
+      n.classList.add('rv'); revIO.observe(n);
+    });
+  }
+  markReveal(document.body);
+  if (revIO) new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && markReveal(n))))
+    .observe(document.body, { childList: true, subtree: true });
+
+  // ---------- numbers count up ----------
+  function countUp(node) {
+    const m = /^(\d[\d,]*)(.*)$/.exec(node.textContent.trim());
+    if (!m || reduce) return;
+    const end = parseInt(m[1].replace(/,/g, ''), 10), tail = m[2];
+    const run = () => {
+      const t0 = performance.now(), dur = 1700;
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        node.textContent = v + tail;
+        if (p < 1) requestAnimationFrame(tick); else node.textContent = m[1] + tail;
+      };
+      requestAnimationFrame(tick);
+    };
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); run(); } }, { threshold: 0.6 }).observe(node);
+  }
+  document.querySelectorAll('.hstats b,.mini b').forEach(countUp);
+
+  // ---------- first page: photos fade in turn + falling petals ----------
+  (function hero() {
+    const box = $('heroBg'), imgs = (K.HERO_IMAGES && K.HERO_IMAGES.length ? K.HERO_IMAGES : ['images/hero.jpg']);
+    const slides = imgs.map((u, i) => {
+      const d = el('div', { className: 'slide' });
+      if (i === 0) { d.style.backgroundImage = 'url("' + u + '")'; d.classList.add('on'); }
+      box.appendChild(d); return d;
+    });
+    if (slides.length > 1 && !reduce) {
+      let cur = 0;
+      window.addEventListener('load', () => {
+        slides.forEach((d, i) => { if (i) d.style.backgroundImage = 'url("' + imgs[i] + '")'; });
+        setInterval(() => {
+          if (document.hidden) return;
+          slides[cur].classList.remove('on'); cur = (cur + 1) % slides.length; slides[cur].classList.add('on');
+        }, 7000);
+      });
+    }
+    const pet = $('petals');
+    if (!reduce) {
+      const cols = ['#f4a6b8', '#e8738f', '#f7c15c', '#ec9a3c', '#fff0cf'];
+      const n = window.innerWidth < 600 ? 9 : 16;
+      for (let i = 0; i < n; i++) {
+        const p = el('span', { className: 'petal' });
+        p.style.cssText = '--s:' + (9 + Math.random() * 10).toFixed(1) + 'px;--c:' + cols[i % cols.length] +
+          ';--d:' + (11 + Math.random() * 9).toFixed(1) + 's;--dl:-' + (Math.random() * 18).toFixed(1) + 's;--x:' +
+          (Math.random() * 160 - 80).toFixed(0) + 'px;--r:' + (360 + Math.random() * 540).toFixed(0) + 'deg;left:' + (Math.random() * 100).toFixed(1) + '%';
+        pet.appendChild(p);
+      }
+    }
+  })();
+
+  // ---------- what we're known for ----------
+  (function known() {
+    const items = K.KNOWN_FOR || [];
+    if (!items.length) { $('known').hidden = true; return; }
+    const track = $('knownTrack'), dots = $('knownDots');
+    items.forEach((it, i) => {
+      const c = el('div', { className: 'kcard' });
+      c.appendChild(el('img', { src: it.img, alt: it.title, loading: 'lazy' }));
+      c.appendChild(el('div', { className: 'ko' }, [
+        el('div', { className: 'kn', textContent: String(i + 1).padStart(2, '0') }),
+        el('h3', { textContent: it.title }), el('p', { textContent: it.text })]));
+      track.appendChild(c);
+    });
+    const car = carousel(track, 4200);
+    const buildDots = () => {
+      dots.innerHTML = '';
+      const vis = Math.max(1, Math.round(track.clientWidth / car.step()));
+      const n = Math.max(1, items.length - vis + 1);
+      for (let i = 0; i < n; i++) {
+        const b = el('button', { type: 'button', ariaLabel: 'Go to card ' + (i + 1) });
+        b.setAttribute('aria-label', 'Go to card ' + (i + 1));
+        b.onclick = () => track.scrollTo({ left: i * car.step(), behavior: 'smooth' });
+        dots.appendChild(b);
+      }
+      mark();
+    };
+    const mark = () => {
+      const i = Math.round(track.scrollLeft / car.step());
+      Array.prototype.forEach.call(dots.children, (b, k) => b.classList.toggle('on', k === Math.min(i, dots.children.length - 1)));
+    };
+    track.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', buildDots);
+    buildDots();
+  })();
+
+  // ---------- video player window ----------
+  const vm = $('vm'), vmIn = $('vmIn');
+  function vmClose() { vm.hidden = true; vmIn.innerHTML = ''; vmIn.className = 'vm-in'; document.body.classList.remove('modal'); }
+  $('vmX').onclick = vmClose;
+  vm.addEventListener('click', (e) => { if (e.target === vm) vmClose(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vm.hidden) vmClose(); });
+  function vmOpen(v) {
+    vmIn.innerHTML = '';
+    if (v.kind === 'upload') {
+      vmIn.appendChild(el('video', { src: v.url, controls: true, autoplay: true, playsInline: true }));
+    } else if (v.kind === 'instagram') {
+      vmIn.className = 'vm-in insta';
+      const f = el('iframe', { src: v.url.replace(/\/?$/, '/') + 'embed', title: v.title, scrolling: 'no', allowFullscreen: true });
+      vmIn.appendChild(f);
+    } else {
+      if (v.format === 'reel') vmIn.className = 'vm-in reel';
+      const f = el('iframe', { title: v.title, allowFullscreen: true,
+        src: 'https://www.youtube-nocookie.com/embed/' + v.youtube_id + '?autoplay=1&rel=0&playsinline=1' });
+      f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+      vmIn.appendChild(f);
+    }
+    vm.hidden = false; document.body.classList.add('modal');
+  }
+
+  // ---------- videos and reels ----------
+  const IG_SVG = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 0 1 12 7.5zm0 2a2.5 2.5 0 1 0 2.5 2.5A2.5 2.5 0 0 0 12 9.5zM17.2 6a1.1 1.1 0 1 1-1.1 1.1A1.1 1.1 0 0 1 17.2 6z"/></svg>';
+  let vRows = [], vFilter = 'all';
+  const playIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    es.forEach((e) => { const v = e.target; if (e.isIntersecting && !reduce) v.play().catch(() => {}); else v.pause(); });
+  }, { threshold: 0.6 }) : null;
+
+  function drawVideos() {
+    const track = $('videoGrid'); track.innerHTML = '';
+    const rows = vRows.filter((v) => vFilter === 'all' || (v.format === 'reel' ? 'reel' : 'wide') === vFilter);
     if (!rows.length) {
-      grid.appendChild(el('div', { className: 'empty' }, [
-        document.createTextNode('Our event videos are on YouTube. ')
-      ]));
+      track.appendChild(el('div', { className: 'empty', textContent: vRows.length ? 'Nothing here yet.' : 'Our event videos are on YouTube. Tap the button below to watch them.' }));
       return;
     }
     rows.forEach((v) => {
-      const b = el('button', { className: 'vcard', type: 'button' });
-      b.setAttribute('aria-label', 'Play video: ' + v.title);
-      b.appendChild(el('img', { src: 'https://i.ytimg.com/vi/' + v.youtube_id + '/hqdefault.jpg', alt: v.title, loading: 'lazy' }));
-      b.appendChild(el('span', { className: 'play', textContent: '▶' }));
+      const reel = v.format === 'reel';
+      const b = el('button', { className: 'vc ' + (reel ? 'reel' : 'wide'), type: 'button' });
+      b.setAttribute('aria-label', 'Play: ' + v.title);
+      if (v.kind === 'upload') {
+        const vid = el('video', { muted: true, loop: true, playsInline: true, preload: 'metadata', src: v.url + '#t=0.1' });
+        vid.setAttribute('muted', ''); if (v.poster_url) vid.poster = v.poster_url;
+        b.appendChild(vid); if (playIO) playIO.observe(vid);
+      } else if (v.kind === 'instagram') {
+        const g = el('span', { className: 'vig' }); g.innerHTML = IG_SVG; b.appendChild(g);
+        b.appendChild(el('span', { className: 'vb', textContent: 'INSTAGRAM' }));
+      } else {
+        b.appendChild(el('img', { src: 'https://i.ytimg.com/vi/' + v.youtube_id + '/hqdefault.jpg', alt: v.title, loading: 'lazy' }));
+      }
+      if (v.kind !== 'upload') b.appendChild(el('span', { className: 'play', textContent: '▶' }));
       b.appendChild(el('span', { className: 'vt', textContent: v.title }));
-      b.onclick = () => {
-        const f = el('iframe', { className: 'vframe', title: v.title, allowFullscreen: true,
-          src: 'https://www.youtube-nocookie.com/embed/' + v.youtube_id + '?autoplay=1&rel=0' });
-        f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
-        b.replaceWith(f);
-      };
-      grid.appendChild(b);
+      b.onclick = () => vmOpen(v);
+      track.appendChild(b);
     });
+    track.scrollTo({ left: 0 });
   }
+  async function loadVideos() {
+    if (sb) { const { data, error } = await sb.from('videos').select('*').order('sort').order('created_at', { ascending: false }); if (!error && data) vRows = data; }
+    vRows.forEach((v) => { v.kind = v.kind || 'youtube'; v.format = v.format || 'wide'; });
+    const kinds = new Set(vRows.map((v) => (v.format === 'reel' ? 'reel' : 'wide')));
+    $('vTabs').hidden = kinds.size < 2;
+    drawVideos();
+  }
+  $('vTabs').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    vFilter = t.dataset.f;
+    Array.prototype.forEach.call($('vTabs').children, (x) => x.classList.toggle('on', x === t));
+    drawVideos();
+  });
+  carousel($('videoGrid'), 5000);
+  carousel($('reviewGrid'), 5500);
+
+  // ---------- Google review button (link can be changed in the admin page) ----------
+  const gRev = $('gRev');
+  gRev.href = K.GOOGLE_REVIEW || 'https://www.google.com/search?q=' + encodeURIComponent('Ami Events Ahmedabad reviews');
+  if (sb) Promise.resolve(sb.from('settings').select('value').eq('key', 'google_review_url').maybeSingle())
+    .then(({ data }) => { if (data && data.value) gRev.href = data.value; }).catch(() => {});
 
   renderSections();
   loadReviews();

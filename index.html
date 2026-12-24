@@ -47,6 +47,8 @@
 
 <main>
 <section class="hero" id="home">
+  <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+  <div class="petals" id="petals" aria-hidden="true"></div>
   <div class="wrap">
     <h1>Celebrating<span class="gold">Indian Traditions</span><small>with Elegance &amp; Grace</small></h1>
     <p>From grand weddings to intimate family celebrations, we create unforgettable moments that honor your heritage and exceed your dreams.</p>
@@ -74,14 +76,39 @@
   </div>
 </section>
 
+<section id="known" class="known">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Why Families Choose Us</div>
+      <h2>What We're Known For</h2>
+      <p>The things our clients remember most about an Ami Events celebration.</p>
+    </div>
+    <div class="car" id="knownCar">
+      <button class="car-b prev" type="button" aria-label="Previous">&#8249;</button>
+      <div class="car-track" id="knownTrack"></div>
+      <button class="car-b next" type="button" aria-label="Next">&#8250;</button>
+    </div>
+    <div class="dots" id="knownDots"></div>
+  </div>
+</section>
+
 <section id="videos" class="videos">
   <div class="wrap">
     <div class="head">
       <div class="eyebrow">Watch Us</div>
       <h2>Our Events on Video</h2>
-      <p>See how we bring weddings and celebrations to life. Tap a video to play it.</p>
+      <p>See how we bring weddings and celebrations to life. Tap a video or reel to play it.</p>
     </div>
-    <div class="vgrid" id="videoGrid"></div>
+    <div class="vtabs" id="vTabs" hidden>
+      <button type="button" class="on" data-f="all">All</button>
+      <button type="button" data-f="reel">Reels</button>
+      <button type="button" data-f="wide">Videos</button>
+    </div>
+    <div class="car" id="vCar">
+      <button class="car-b prev" type="button" aria-label="Previous">&#8249;</button>
+      <div class="car-track" id="videoGrid"></div>
+      <button class="car-b next" type="button" aria-label="Next">&#8250;</button>
+    </div>
     <div class="vmore"><a class="btn btn-outline" id="ytMore" href="#" target="_blank" rel="noopener">More videos on YouTube</a></div>
   </div>
 </section>
@@ -116,7 +143,12 @@
       <p>Reviews and messages from the couples and families we have worked with.</p>
       <div class="rate" id="rate"></div>
     </div>
-    <div class="rgrid" id="reviewGrid"></div>
+    <div class="car" id="revCar">
+      <button class="car-b prev" type="button" aria-label="Previous">&#8249;</button>
+      <div class="car-track rgrid" id="reviewGrid"></div>
+      <button class="car-b next" type="button" aria-label="Next">&#8250;</button>
+    </div>
+    <div class="vmore"><a class="btn btn-white" id="gRev" href="#" target="_blank" rel="noopener">&#9733; Review us on Google</a></div>
   </div>
 </section>
 
@@ -192,6 +224,8 @@
     <div class="enq"><a class="btn btn-wa" id="panelWa" href="#" target="_blank" rel="noopener">Enquire about this on WhatsApp</a></div>
   </div>
 </div>
+
+<div class="vm" id="vm" hidden><button class="vm-x" id="vmX" aria-label="Close">&times;</button><div class="vm-in" id="vmIn"></div></div>
 
 <div class="lb" id="lb">
   <button class="x" id="lbX" aria-label="Close">&times;</button>

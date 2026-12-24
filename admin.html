@@ -103,15 +103,33 @@ button:disabled{opacity:.5;cursor:wait}
   </div>
 
   <div class="card">
-    <h2>4. Videos (YouTube)</h2>
-    <p class="hint">Upload your video to YouTube first, then paste its link here.</p>
+    <h2>4. Videos and Reels</h2>
+    <p class="hint">Add YouTube videos or Shorts, Instagram reels, or upload a short video file straight from your phone or computer (up to 50 MB each; reels should be an MP4). Everything shows together in the Videos section of the website.</p>
     <div class="row" style="margin-top:8px">
-      <input id="vTitle" placeholder="Video title, e.g. Sharma wedding highlights">
-      <input id="vLink" placeholder="YouTube link, e.g. https://www.youtube.com/watch?v=...">
-      <button id="addVideo">Add video</button>
+      <input id="vTitle" placeholder="Title, e.g. Sharma wedding highlights">
+      <select id="vKind">
+        <option value="youtube">YouTube link (video or Short)</option>
+        <option value="instagram">Instagram reel link</option>
+        <option value="upload">Upload a video file</option>
+      </select>
+    </div>
+    <div class="row">
+      <input id="vLink" placeholder="Paste the link here">
+      <input id="vFile" type="file" accept="video/*" hidden>
+      <button id="addVideo">Add</button>
     </div>
     <div class="msg" id="vMsg"></div>
     <div id="vList"></div>
+  </div>
+
+  <div class="card">
+    <h2>5. Google review button</h2>
+    <p class="hint">Paste the link people should open to review you on Google. To find it: Google Maps &rarr; your business &rarr; "Ask for reviews" &rarr; Share review form &rarr; Copy link.</p>
+    <div class="row" style="margin-top:8px">
+      <input id="gLink" placeholder="https://g.page/r/...">
+      <button id="saveG">Save</button>
+    </div>
+    <div class="msg" id="gMsg"></div>
   </div>
 </div>
 
@@ -336,40 +354,113 @@ button:disabled{opacity:.5;cursor:wait}
     $("addReview").disabled = false; loadReviews();
   };
 
-  // ---- videos ----
+  // ---- videos and reels ----
   function ytId(u) {
     u = (u || "").trim();
     const m = u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);
     if (m) return m[1];
     return /^[A-Za-z0-9_-]{11}$/.test(u) ? u : null;
   }
+  function igId(u) { const m = (u || "").match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/); return m ? m[1] : null; }
+  const showKind = () => {
+    const up = $("vKind").value === "upload";
+    $("vLink").hidden = up; $("vFile").hidden = !up;
+    $("vLink").placeholder = $("vKind").value === "instagram" ? "Instagram reel link, e.g. https://www.instagram.com/reel/..." : "YouTube link, e.g. https://www.youtube.com/watch?v=...";
+  };
+  $("vKind").onchange = showKind; showKind();
+
   async function loadVideos() {
     const { data, error } = await sb.from("videos").select("*").order("sort").order("created_at", { ascending: false });
     const l = $("vList"); l.innerHTML = "";
-    if (error) { $("vMsg").textContent = "Videos need the database update: run supabase-update-2.sql in Supabase."; return; }
+    if (error) { $("vMsg").textContent = "Videos need the database update. Tell Claude."; return; }
     (data || []).forEach(v => {
+      const kind = v.kind || "youtube";
+      const thumb = kind === "youtube" ? "https://i.ytimg.com/vi/" + v.youtube_id + "/hqdefault.jpg" : (v.poster_url || "");
+      const tag = (kind === "upload" ? "Uploaded" : kind === "instagram" ? "Instagram" : "YouTube") + " · " + (v.format === "reel" ? "Reel" : "Video");
       l.appendChild(el("div", { className: "sec" }, [
-        el("img", { className: "cv", src: "https://i.ytimg.com/vi/" + v.youtube_id + "/hqdefault.jpg", alt: "" }),
-        el("div", { className: "nm", textContent: v.title }),
+        thumb ? el("img", { className: "cv", src: thumb, alt: "" }) : el("div", { className: "cv" }),
+        el("div", { className: "nm", textContent: v.title + "  (" + tag + ")" }),
         el("button", { className: "d s", textContent: "Delete", onclick: async () => {
-          if (!confirm("Remove this video from the website? (It stays on YouTube.)")) return;
+          if (!confirm("Remove this from the website?" + (kind === "upload" ? " The uploaded file will be deleted." : " (It stays on " + (kind === "instagram" ? "Instagram" : "YouTube") + ".)"))) return;
+          if (v.path) await rmFile(v.path); if (v.poster_path) await rmFile(v.poster_path);
           await sb.from("videos").delete().eq("id", v.id); loadVideos();
         } })
       ]));
     });
   }
+
+  // reads size and picks a first-frame picture from a video file
+  function inspectVideo(file) {
+    return new Promise((res) => {
+      const url = URL.createObjectURL(file), v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.preload = "metadata"; v.src = url;
+      const done = (o) => { URL.revokeObjectURL(url); res(o); };
+      v.onerror = () => done({ w: 0, h: 0, poster: null });
+      v.onloadedmetadata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+      v.onseeked = () => {
+        const w = v.videoWidth, h = v.videoHeight, s = Math.min(1, 720 / Math.max(w, h));
+        const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob(b => done({ w, h, poster: b }), "image/jpeg", 0.8);
+      };
+    });
+  }
+
   $("addVideo").onclick = async () => {
-    const title = $("vTitle").value.trim(), id = ytId($("vLink").value);
+    const title = $("vTitle").value.trim(), kind = $("vKind").value;
     if (!title) { $("vMsg").textContent = "Enter a title."; return; }
-    if (!id) { $("vMsg").textContent = "That does not look like a YouTube link."; return; }
-    $("addVideo").disabled = true; $("vMsg").textContent = "Saving...";
-    const { error } = await sb.from("videos").insert({ title, youtube_id: id });
-    $("vMsg").textContent = error ? "Error: " + error.message : "Video added.";
-    if (!error) { $("vTitle").value = ""; $("vLink").value = ""; }
+    const row = { title, kind };
+    $("addVideo").disabled = true;
+    try {
+      if (kind === "youtube") {
+        const link = $("vLink").value, id = ytId(link);
+        if (!id) throw new Error("That does not look like a YouTube link.");
+        row.youtube_id = id; row.format = /shorts\//.test(link) ? "reel" : "wide";
+      } else if (kind === "instagram") {
+        const id = igId($("vLink").value);
+        if (!id) throw new Error("That does not look like an Instagram reel link.");
+        row.url = "https://www.instagram.com/reel/" + id + "/"; row.format = "reel";
+      } else {
+        const f = $("vFile").files[0];
+        if (!f) throw new Error("Choose a video file first.");
+        if (f.size > 50 * 1024 * 1024) throw new Error("This file is " + Math.round(f.size / 1048576) + " MB. Please use a video under 50 MB (trim it or lower the quality on your phone first).");
+        $("vMsg").textContent = "Reading the video...";
+        const info = await inspectVideo(f);
+        row.format = info.h > info.w ? "reel" : "wide";
+        const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+        const base = "videos/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        $("vMsg").textContent = "Uploading " + Math.round(f.size / 1048576 * 10) / 10 + " MB... please wait and keep this page open.";
+        const up = await sb.storage.from("media").upload(base + "." + ext, f, { contentType: f.type || "video/mp4" });
+        if (up.error) throw up.error;
+        row.path = base + "." + ext; row.url = sb.storage.from("media").getPublicUrl(row.path).data.publicUrl;
+        if (info.poster) {
+          const pp = base + "-poster.jpg";
+          const u2 = await sb.storage.from("media").upload(pp, info.poster, { contentType: "image/jpeg" });
+          if (!u2.error) { row.poster_path = pp; row.poster_url = sb.storage.from("media").getPublicUrl(pp).data.publicUrl; }
+        }
+      }
+      $("vMsg").textContent = "Saving...";
+      const { error } = await sb.from("videos").insert(row);
+      if (error) throw error;
+      $("vMsg").textContent = "Added. It is now on your website.";
+      $("vTitle").value = ""; $("vLink").value = ""; $("vFile").value = "";
+    } catch (e) { $("vMsg").textContent = "Error: " + (e.message || e); }
     $("addVideo").disabled = false; loadVideos();
   };
 
-  function refreshAll() { loadSections(); loadReviews(); loadVideos(); }
+  // ---- google review link ----
+  async function loadG() {
+    const { data } = await sb.from("settings").select("value").eq("key", "google_review_url").maybeSingle();
+    $("gLink").value = data && data.value ? data.value : "";
+  }
+  $("saveG").onclick = async () => {
+    const v = $("gLink").value.trim();
+    if (v && !/^https?:\/\//i.test(v)) { $("gMsg").textContent = "The link must start with https://"; return; }
+    const { error } = await sb.from("settings").upsert({ key: "google_review_url", value: v });
+    $("gMsg").textContent = error ? "Error: " + error.message : (v ? "Saved. The Google review button now uses this link." : "Cleared.");
+  };
+
+  function refreshAll() { loadSections(); loadReviews(); loadVideos(); loadG(); }
   gate();
 })();
 </script>
