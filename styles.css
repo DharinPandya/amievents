@@ -219,3 +219,10 @@ footer{background:var(--maroon-d);color:#ecd9df;padding:34px 0;font-size:.9rem}
 .lb .cap{position:absolute;bottom:46px;left:0;right:0;text-align:center;color:#fff;font-size:.95rem;padding:0 60px}
 
 @media(max-width:520px){.fsocial{margin-left:0}.foot{flex-wrap:wrap}}
+
+/* side social buttons: appear after the first page */
+.sidesocial{position:fixed;left:14px;top:50%;transform:translate(-20px,-50%);z-index:55;display:flex;flex-direction:column;gap:10px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+.sidesocial.show{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+.sidesocial .soc{background:var(--maroon);border-color:var(--maroon);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sidesocial .soc:hover{background:var(--gold);border-color:var(--gold);color:#fff}
+@media(max-width:900px){.sidesocial{display:none}}

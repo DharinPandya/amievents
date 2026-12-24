@@ -213,7 +213,7 @@
     Facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.2 15.8 2 14.7 2 12.3 2 10.7 3.4 10.7 6v2.5H8v3.4h2.7V22H14V11.9h2.6l.4-3.4H14z"/></svg>'
   };
   const socials = [['Instagram', K.INSTAGRAM], ['YouTube', K.YOUTUBE], ['Facebook', K.FACEBOOK]].filter((x) => x[1]);
-  ['heroSocial', 'footSocial'].forEach((id) => {
+  ['heroSocial', 'sideSocial', 'footSocial'].forEach((id) => {
     socials.forEach(([name, url]) => {
       const a = el('a', { className: 'soc soc-' + name.toLowerCase(), href: url, target: '_blank', rel: 'noopener', title: name });
       a.setAttribute('aria-label', 'Ami Events on ' + name);
@@ -222,6 +222,11 @@
     });
   });
   $('ytMore').href = K.YOUTUBE || '#';
+
+  // side buttons: hidden on the first page, they slide in once the visitor scrolls past it
+  const sideBar = $('sideSocial'), heroEl = document.getElementById('home');
+  const toggleSide = () => sideBar.classList.toggle('show', window.scrollY > Math.max(200, heroEl.offsetHeight * 0.7));
+  toggleSide(); window.addEventListener('scroll', toggleSide, { passive: true });
 
   // ---------- videos ----------
   async function loadVideos() {
