@@ -61,7 +61,12 @@
 
   // ---------- lightbox ----------
   let lbList = [], lbIdx = 0;
-  const lbShow = () => { $('lbImg').src = lbList[lbIdx]; $('lbCnt').textContent = (lbIdx + 1) + ' / ' + lbList.length; };
+  const lbShow = () => {
+    const it = lbList[lbIdx];
+    $('lbImg').src = it.url; $('lbImg').alt = it.caption || '';
+    $('lbCap').textContent = it.caption || '';
+    $('lbCnt').textContent = (lbIdx + 1) + ' / ' + lbList.length;
+  };
   function lbOpen(list, i) { lbList = list; lbIdx = i; lbShow(); $('lb').classList.add('open'); }
   const lbClose = () => $('lb').classList.remove('open');
   const lbStep = (d) => { lbIdx = (lbIdx + d + lbList.length) % lbList.length; lbShow(); };
@@ -158,13 +163,16 @@
   async function loadMore(showEmpty) {
     const from = page * PAGE;
     const sec = cur;
-    const { data, error } = await sb.from('photos').select('url').eq('section_id', sec.id)
+    const q = (cols) => sb.from('photos').select(cols).eq('section_id', sec.id)
       .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+    let { data, error } = await q('url, caption');
+    if (error) ({ data, error } = await q('url')); // before the caption column exists
     if (sec !== cur) return;
     if (error) { if (showEmpty !== false) $('photoEmpty').hidden = false; return; }
     (data || []).forEach((p) => {
-      const idx = loaded.length; loaded.push(p.url);
-      const b = el('button', { type: 'button' }, [el('img', { src: p.url, alt: sec.name, loading: 'lazy' })]);
+      const idx = loaded.length; loaded.push({ url: p.url, caption: p.caption || '' });
+      const b = el('button', { type: 'button' }, [el('img', { src: p.url, alt: p.caption || sec.name, loading: 'lazy' })]);
+      if (p.caption) b.appendChild(el('span', { className: 'mcap', textContent: p.caption }));
       b.onclick = () => lbOpen(loaded, idx);
       $('photoGrid').appendChild(b);
     });
@@ -190,7 +198,7 @@
       if (r.text) c.appendChild(el('p', { textContent: r.text }));
       if (r.image_url) {
         const im = el('img', { className: 'shot', src: r.image_url, alt: 'Review from ' + r.name, loading: 'lazy' });
-        im.onclick = () => lbOpen([r.image_url], 0);
+        im.onclick = () => lbOpen([{ url: r.image_url, caption: '' }], 0);
         c.appendChild(im);
       }
       c.appendChild(el('div', { className: 'who' }, [el('b', { textContent: r.name }), el('span', { textContent: r.source || '' })]));
@@ -198,6 +206,51 @@
     });
   }
 
+  // ---------- social icon buttons ----------
+  const ICONS = {
+    Instagram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 0 1 12 7.5zm0 2a2.5 2.5 0 1 0 2.5 2.5A2.5 2.5 0 0 0 12 9.5zM17.2 6a1.1 1.1 0 1 1-1.1 1.1A1.1 1.1 0 0 1 17.2 6z"/></svg>',
+    YouTube: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z"/></svg>',
+    Facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.2 15.8 2 14.7 2 12.3 2 10.7 3.4 10.7 6v2.5H8v3.4h2.7V22H14V11.9h2.6l.4-3.4H14z"/></svg>'
+  };
+  const socials = [['Instagram', K.INSTAGRAM], ['YouTube', K.YOUTUBE], ['Facebook', K.FACEBOOK]].filter((x) => x[1]);
+  ['heroSocial', 'sideSocial', 'footSocial'].forEach((id) => {
+    socials.forEach(([name, url]) => {
+      const a = el('a', { className: 'soc soc-' + name.toLowerCase(), href: url, target: '_blank', rel: 'noopener', title: name });
+      a.setAttribute('aria-label', 'Ami Events on ' + name);
+      a.innerHTML = ICONS[name];
+      $(id).appendChild(a);
+    });
+  });
+  $('ytMore').href = K.YOUTUBE || '#';
+
+  // ---------- videos ----------
+  async function loadVideos() {
+    const grid = $('videoGrid');
+    let rows = [];
+    if (sb) { const { data, error } = await sb.from('videos').select('*').order('sort').order('created_at', { ascending: false }); if (!error && data) rows = data; }
+    if (!rows.length) {
+      grid.appendChild(el('div', { className: 'empty' }, [
+        document.createTextNode('Our event videos are on YouTube. ')
+      ]));
+      return;
+    }
+    rows.forEach((v) => {
+      const b = el('button', { className: 'vcard', type: 'button' });
+      b.setAttribute('aria-label', 'Play video: ' + v.title);
+      b.appendChild(el('img', { src: 'https://i.ytimg.com/vi/' + v.youtube_id + '/hqdefault.jpg', alt: v.title, loading: 'lazy' }));
+      b.appendChild(el('span', { className: 'play', textContent: '▶' }));
+      b.appendChild(el('span', { className: 'vt', textContent: v.title }));
+      b.onclick = () => {
+        const f = el('iframe', { className: 'vframe', title: v.title, allowFullscreen: true,
+          src: 'https://www.youtube-nocookie.com/embed/' + v.youtube_id + '?autoplay=1&rel=0' });
+        f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+        b.replaceWith(f);
+      };
+      grid.appendChild(b);
+    });
+  }
+
   renderSections();
   loadReviews();
+  loadVideos();
 })();

@@ -30,6 +30,7 @@ button:disabled{opacity:.5;cursor:wait}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}
 .th{position:relative}.th img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .th button{position:absolute;top:4px;right:4px;padding:2px 8px;font-size:.8rem}
+.th button.cp{right:auto;left:4px;background:#fff}
 .msg{margin:8px 0;font-size:.9rem;color:#6f6166;white-space:pre-line}
 .hint{font-size:.82rem;color:#6f6166}
 [hidden]{display:none!important}
@@ -78,6 +79,7 @@ button:disabled{opacity:.5;cursor:wait}
       <input id="photoFiles" type="file" accept="image/*" multiple>
       <button id="upBtn">Upload</button>
     </div>
+    <input id="capBatch" placeholder="Caption for these photos (optional), e.g. Haldi stage with marigold flowers">
     <p class="hint">Select many photos at once. Each category or sub-category holds up to 300. Photos are resized for fast loading.</p>
     <div class="msg" id="upMsg"></div>
     <div id="count" class="hint"></div>
@@ -98,6 +100,18 @@ button:disabled{opacity:.5;cursor:wait}
     <button id="addReview">Add review</button>
     <div class="msg" id="rMsg"></div>
     <div id="rList"></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Videos (YouTube)</h2>
+    <p class="hint">Upload your video to YouTube first, then paste its link here.</p>
+    <div class="row" style="margin-top:8px">
+      <input id="vTitle" placeholder="Video title, e.g. Sharma wedding highlights">
+      <input id="vLink" placeholder="YouTube link, e.g. https://www.youtube.com/watch?v=...">
+      <button id="addVideo">Add video</button>
+    </div>
+    <div class="msg" id="vMsg"></div>
+    <div id="vList"></div>
   </div>
 </div>
 
@@ -241,7 +255,14 @@ button:disabled{opacity:.5;cursor:wait}
     $("count").textContent = (count || 0) + " of " + MAX + " photos here";
     (data || []).forEach(p => {
       const d = el("div", { className: "th" }, [
-        el("img", { src: p.url, loading: "lazy", alt: "" }),
+        el("img", { src: p.url, loading: "lazy", alt: "", title: p.caption || "" }),
+        el("button", { className: "g cp", textContent: p.caption ? "Aa*" : "Aa", title: p.caption || "Add a caption", onclick: async () => {
+          const c = prompt("Caption for this photo (leave empty to remove)", p.caption || "");
+          if (c === null) return;
+          const { error } = await sb.from("photos").update({ caption: c.trim() || null }).eq("id", p.id);
+          if (error) { alert("Could not save the caption. Run supabase-update-2.sql in Supabase first."); return; }
+          loadThumbs(true);
+        } }),
         el("button", { className: "d", textContent: "x", onclick: async () => {
           if (!confirm("Delete this photo?")) return;
           await rmFile(p.path); await sb.from("photos").delete().eq("id", p.id); d.remove(); loadThumbs(true);
@@ -261,6 +282,7 @@ button:disabled{opacity:.5;cursor:wait}
     const room = MAX - (count || 0);
     if (room <= 0) { $("upMsg").textContent = "This category already has " + MAX + " photos."; return; }
     const batch = files.slice(0, room);
+    const cap = $("capBatch").value.trim();
     let done = 0, failed = 0, i = 0;
     $("upBtn").disabled = true;
     const note = () => $("upMsg").textContent = "Uploaded " + done + " of " + batch.length + (failed ? " (" + failed + " failed)" : "") +
@@ -271,7 +293,7 @@ button:disabled{opacity:.5;cursor:wait}
         const f = batch[i++];
         try {
           const u = await upload(f, id, 1800, 0.85);
-          const { error } = await sb.from("photos").insert({ section_id: id, url: u.url, path: u.path });
+          const { error } = await sb.from("photos").insert(Object.assign({ section_id: id, url: u.url, path: u.path }, cap ? { caption: cap } : {}));
           if (error) { await rmFile(u.path); throw error; }
           done++;
         } catch (e) { failed++; }
@@ -279,7 +301,7 @@ button:disabled{opacity:.5;cursor:wait}
       }
     }
     await Promise.all([worker(), worker(), worker()]);
-    $("photoFiles").value = ""; $("upBtn").disabled = false; loadThumbs(true);
+    $("photoFiles").value = ""; $("capBatch").value = ""; $("upBtn").disabled = false; loadThumbs(true);
   };
 
   // ---- reviews ----
@@ -314,7 +336,40 @@ button:disabled{opacity:.5;cursor:wait}
     $("addReview").disabled = false; loadReviews();
   };
 
-  function refreshAll() { loadSections(); loadReviews(); }
+  // ---- videos ----
+  function ytId(u) {
+    u = (u || "").trim();
+    const m = u.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(u) ? u : null;
+  }
+  async function loadVideos() {
+    const { data, error } = await sb.from("videos").select("*").order("sort").order("created_at", { ascending: false });
+    const l = $("vList"); l.innerHTML = "";
+    if (error) { $("vMsg").textContent = "Videos need the database update: run supabase-update-2.sql in Supabase."; return; }
+    (data || []).forEach(v => {
+      l.appendChild(el("div", { className: "sec" }, [
+        el("img", { className: "cv", src: "https://i.ytimg.com/vi/" + v.youtube_id + "/hqdefault.jpg", alt: "" }),
+        el("div", { className: "nm", textContent: v.title }),
+        el("button", { className: "d s", textContent: "Delete", onclick: async () => {
+          if (!confirm("Remove this video from the website? (It stays on YouTube.)")) return;
+          await sb.from("videos").delete().eq("id", v.id); loadVideos();
+        } })
+      ]));
+    });
+  }
+  $("addVideo").onclick = async () => {
+    const title = $("vTitle").value.trim(), id = ytId($("vLink").value);
+    if (!title) { $("vMsg").textContent = "Enter a title."; return; }
+    if (!id) { $("vMsg").textContent = "That does not look like a YouTube link."; return; }
+    $("addVideo").disabled = true; $("vMsg").textContent = "Saving...";
+    const { error } = await sb.from("videos").insert({ title, youtube_id: id });
+    $("vMsg").textContent = error ? "Error: " + error.message : "Video added.";
+    if (!error) { $("vTitle").value = ""; $("vLink").value = ""; }
+    $("addVideo").disabled = false; loadVideos();
+  };
+
+  function refreshAll() { loadSections(); loadReviews(); loadVideos(); }
   gate();
 })();
 </script>

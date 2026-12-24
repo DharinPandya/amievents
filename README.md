@@ -35,3 +35,10 @@ Open `your-site/admin.html`, sign in, then:
 
 ## Things to edit by hand
 Everything about your company is in `content.js`: phone numbers, WhatsApp number, email, address, hours, social links, category descriptions and the "5000+" and "Since 2010" figures.
+
+## Update 2: videos, photo captions and social buttons
+1. Run `supabase-update-2.sql` once in Supabase (SQL Editor > New query > paste > Run).
+2. Open `admin.html`:
+   - **Videos (section 4):** paste a YouTube link and a title, click **Add video**.
+   - **Photo captions:** type a caption before uploading a batch, or click **Aa** on any photo to add or edit its caption.
+3. Social buttons (Instagram, YouTube, Facebook) appear on the left side, under the hero, and in the footer. Change the links in `content.js`.
