@@ -27,7 +27,7 @@ const HeroSection = () => {
       {/* Hero Background Images */}
       <div className="absolute inset-0 opacity-30">
         <img 
-          src="1.jpeg" 
+          src="hero.jpg" 
           alt="Traditional Indian celebration" 
           className="w-full h-full object-cover "
           style={{ filter: 'blur(3px)' }}
