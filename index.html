@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261224b">
+<link rel="stylesheet" href="styles.css?v=20261228a">
 </head>
 <body>
 
@@ -75,6 +75,19 @@
   </div>
 </section>
 
+<section class="quick" id="quick" aria-label="Quick enquiry">
+  <div class="wrap">
+    <form class="qbar" id="quickForm">
+      <div class="qt"><b>Planning an event?</b><span>Tell us the basics. We reply on WhatsApp.</span></div>
+      <input id="qName" placeholder="Your name" required autocomplete="name">
+      <select id="qType" aria-label="Occasion"></select>
+      <input id="qDate" placeholder="Event date (approx.)">
+      <button class="btn btn-wa" type="submit">Send on WhatsApp</button>
+    </form>
+  </div>
+</section>
+
+
 <section id="services" class="services">
   <div class="wrap">
     <div class="head">
@@ -82,7 +95,7 @@
       <h2>Our Services</h2>
       <p>From intimate gatherings to grand celebrations, we specialize in creating events that honor your traditions. Tap a service to see our photos.</p>
     </div>
-    <div class="grid" id="sectionGrid"></div>
+    <div class="marq" id="sectionMarq"><div class="marq-track grid-strip" id="sectionGrid"></div></div>
   </div>
 </section>
 
@@ -247,8 +260,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261224b"></script>
-<script src="content.js?v=20261224b"></script>
-<script src="app.js?v=20261224b"></script>
+<script src="config.js?v=20261228a"></script>
+<script src="content.js?v=20261228a"></script>
+<script src="app.js?v=20261228a"></script>
 </body>
 </html>

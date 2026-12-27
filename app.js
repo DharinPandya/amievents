@@ -49,6 +49,12 @@
 
   // quote form -> WhatsApp
   K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => $('fType').appendChild(el('option', { value: c.name, textContent: c.name })));
+  K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => $('qType').appendChild(el('option', { value: c.name, textContent: c.name })));
+  $('quickForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.open(waLink('Hello Ami Events,\nName: ' + $('qName').value + '\nEvent: ' + $('qType').value +
+      '\nDate: ' + ($('qDate').value || '-')), '_blank');
+  });
   $('msgForm').addEventListener('submit', (e) => {
     e.preventDefault();
     window.open(waLink('Hello Ami Events,\nName: ' + $('fName').value + '\nEvent: ' + $('fType').value +
@@ -128,6 +134,50 @@
     const grid = $('sectionGrid');
     grid.innerHTML = '';
     tree.forEach((s) => grid.appendChild(card(s, null)));
+    // second copy so the strip loops without a gap
+    if (tree.length > 2) tree.forEach((s) => { const c = card(s, null); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; c.classList.add('dup'); grid.appendChild(c); });
+    strip();
+  }
+
+  // ---------- services strip: slow auto-scroll, loops, drag or swipe to move ----------
+  let stripOn = false;
+  function strip() {
+    const box = $('sectionMarq'), track = $('sectionGrid');
+    if (!box || stripOn || reduce) return;
+    stripOn = true;
+    let pos = 0, last = 0, held = false, seen = false, resume;
+    const half = () => track.scrollWidth / 2;
+    const hold = (ms) => { held = true; clearTimeout(resume); if (ms) resume = setTimeout(() => { held = false; pos = box.scrollLeft; }, ms); };
+    box.addEventListener('mouseenter', () => hold(0));
+    box.addEventListener('mouseleave', () => { held = false; pos = box.scrollLeft; });
+    ['touchstart', 'wheel'].forEach((e) => box.addEventListener(e, () => hold(3500), { passive: true }));
+    // mouse drag
+    let down = false, sx = 0, sl = 0, moved = false;
+    box.addEventListener('mousedown', (e) => { down = true; moved = false; sx = e.pageX; sl = box.scrollLeft; });
+    window.addEventListener('mouseup', () => { if (down) { down = false; box.classList.remove('drag'); } });
+    window.addEventListener('mousemove', (e) => {
+      if (!down) return;
+      const d = e.pageX - sx;
+      if (Math.abs(d) > 5) { moved = true; box.classList.add('drag'); }
+      box.scrollLeft = sl - d;
+    });
+    box.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    box.addEventListener('scroll', () => {
+      const h = half(); if (!h) return;
+      if (box.scrollLeft >= h) box.scrollLeft -= h;
+      else if (box.scrollLeft <= 0 && held) box.scrollLeft += h;
+    }, { passive: true });
+    new IntersectionObserver((es) => { seen = es[0].isIntersecting; }, { threshold: 0.1 }).observe(box);
+    const tick = (t) => {
+      const dt = last ? Math.min(t - last, 60) : 0; last = t;
+      if (!held && !down && seen && !document.hidden && !document.body.classList.contains('modal') && half() > box.clientWidth) {
+        pos += dt * 0.045;
+        const h = half(); if (pos >= h) pos -= h;
+        box.scrollLeft = pos;
+      } else pos = box.scrollLeft;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   // ---------- gallery panel ----------
@@ -263,7 +313,7 @@
   }
 
   // ---------- fade-up on scroll ----------
-  const REVEAL = '.head,.about>div,.about-img,.val,.mini div,.scard,.vtabs,.car,.cbox,.vmore,.foot,.dots';
+  const REVEAL = '.head,.about>div,.about-img,.val,.mini div,.grid .scard,.vtabs,.car,.cbox,.vmore,.foot,.dots';
   const revIO = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver((es) => {
     es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revIO.unobserve(e.target); } });
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;

@@ -59,20 +59,19 @@ button:disabled{opacity:.5;cursor:wait}
     <button class="g" id="logout">Sign out</button></div></div>
 
   <div class="card">
-    <h2>1. Categories, sub-categories and covers</h2>
+    <h2>1. Categories and covers</h2>
     <p class="hint">Each category has a cover picture. The website already has covers from your old site built in; upload one here only if you want to change it.</p>
     <div class="row" style="margin-top:10px">
       <input id="newName" placeholder="New category name">
-      <select id="newParent"></select>
       <input id="newCover" type="file" accept="image/*">
       <button id="addSec">Add</button>
     </div>
-    <p class="hint">To add a sub-category (like Haldi under Weddings), choose its main category in the middle box.</p>
+    <p class="hint">Each category below has its own <b>Add photos</b> button. Tap it, choose photos, and they go straight into that category.</p>
     <div class="msg" id="secMsg"></div>
     <div id="secList"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="photoCard">
     <h2>2. Upload gallery photos</h2>
     <div class="row">
       <select id="photoSec"></select>
@@ -203,6 +202,11 @@ button:disabled{opacity:.5;cursor:wait}
       loadSections();
     };
     row.appendChild(ch);
+    const ph = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+    ph.onchange = async () => { const f = Array.from(ph.files); ph.value = ""; if (f.length) await uploadPhotos(s.id, f, "", $("secMsg"), s.name); };
+    row.appendChild(ph);
+    row.appendChild(el("button", { className: "s", textContent: "Add photos", onclick: () => ph.click() }));
+    row.appendChild(el("button", { className: "g s", textContent: "View photos", onclick: () => { $("photoSec").value = s.id; loadThumbs(true); $("photoCard").scrollIntoView({ behavior: "smooth" }); } }));
     row.appendChild(el("button", { className: "g s", textContent: "Change cover", onclick: () => ch.click() }));
     row.appendChild(el("button", { className: "g s", textContent: "Rename", onclick: async () => {
       const n = prompt("New name (keep the same spelling as before to keep its built-in cover)", s.name);
@@ -233,10 +237,6 @@ button:disabled{opacity:.5;cursor:wait}
     });
     // orphans (should not happen) are ignored
 
-    const np = $("newParent"), keepP = np.value; np.innerHTML = "";
-    np.appendChild(el("option", { value: "", textContent: "Main category (no parent)" }));
-    tops.forEach(s => np.appendChild(el("option", { value: s.id, textContent: "Sub-category of: " + s.name })));
-    np.value = keepP;
 
     const sel = $("photoSec"), keep = sel.value; sel.innerHTML = "";
     tops.forEach((s) => {
@@ -256,8 +256,7 @@ button:disabled{opacity:.5;cursor:wait}
         const u = await upload($("newCover").files[0], "covers", 2400, 0.92);
         cover = { cover_url: u.url, cover_path: u.path };
       }
-      const parent = $("newParent").value || null;
-      const { error } = await sb.from("sections").insert({ name, parent_id: parent, sort: sections.length + 1, ...cover });
+      const { error } = await sb.from("sections").insert({ name, parent_id: null, sort: sections.length + 1, ...cover });
       if (error) throw error;
       $("newName").value = ""; $("newCover").value = ""; $("secMsg").textContent = "Added.";
     } catch (e) { $("secMsg").textContent = "Error: " + e.message; }
@@ -292,19 +291,15 @@ button:disabled{opacity:.5;cursor:wait}
   }
   $("photoSec").onchange = () => loadThumbs(true);
   $("moreThumbs").onclick = () => loadThumbs(false);
-  $("upBtn").onclick = async () => {
-    const id = $("photoSec").value, files = Array.from($("photoFiles").files);
-    if (!id) { $("upMsg").textContent = "Add a category first."; return; }
-    if (!files.length) { $("upMsg").textContent = "Choose photos first."; return; }
+  async function uploadPhotos(id, files, cap, msgEl, name) {
+    if (!id) { msgEl.textContent = "Add a category first."; return; }
     const { count } = await sb.from("photos").select("id", { count: "exact", head: true }).eq("section_id", id);
     const room = MAX - (count || 0);
-    if (room <= 0) { $("upMsg").textContent = "This category already has " + MAX + " photos."; return; }
+    if (room <= 0) { msgEl.textContent = "This category already has " + MAX + " photos."; return; }
     const batch = files.slice(0, room);
-    const cap = $("capBatch").value.trim();
     let done = 0, failed = 0, i = 0;
-    $("upBtn").disabled = true;
-    const note = () => $("upMsg").textContent = "Uploaded " + done + " of " + batch.length + (failed ? " (" + failed + " failed)" : "") +
-      (files.length > room ? "\nOnly " + room + " fit in this category, the rest were skipped." : "");
+    const note = () => msgEl.textContent = (name ? name + ": " : "") + "uploaded " + done + " of " + batch.length + (failed ? " (" + failed + " failed)" : "") +
+      (files.length > room ? "\nOnly " + room + " fit in this category, the rest were skipped." : "") + (done + failed === batch.length ? "  Done." : "");
     note();
     async function worker() {
       while (i < batch.length) {
@@ -319,7 +314,14 @@ button:disabled{opacity:.5;cursor:wait}
       }
     }
     await Promise.all([worker(), worker(), worker()]);
-    $("photoFiles").value = ""; $("capBatch").value = ""; $("upBtn").disabled = false; loadThumbs(true);
+    if ($("photoSec").value === id) loadThumbs(true);
+  }
+  $("upBtn").onclick = async () => {
+    const id = $("photoSec").value, files = Array.from($("photoFiles").files);
+    if (!files.length) { $("upMsg").textContent = "Choose photos first."; return; }
+    $("upBtn").disabled = true;
+    await uploadPhotos(id, files, $("capBatch").value.trim(), $("upMsg"));
+    $("photoFiles").value = ""; $("capBatch").value = ""; $("upBtn").disabled = false;
   };
 
   // ---- reviews ----
