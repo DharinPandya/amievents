@@ -494,7 +494,7 @@ button:disabled{opacity:.5;cursor:wait}
       row.appendChild(el("a", { href: wa, target: "_blank", rel: "noopener" }, [el("button", { className: "s", type: "button", textContent: "WhatsApp" })]));
       const cb = el("input", { type: "checkbox", checked: !!q.handled, title: "Done" });
       cb.onchange = async () => { await sb.from("enquiries").update({ handled: cb.checked }).eq("id", q.id); loadEnq(true); };
-      row.appendChild(el("label", { className: "hint" }, [cb, " Done"]));
+      const lb = el("label", { className: "hint" }, [cb]); lb.appendChild(document.createTextNode(" Done")); row.appendChild(lb);
       row.appendChild(el("button", { className: "d s", type: "button", textContent: "Delete", onclick: async () => {
         if (!confirm("Delete this enquiry?")) return;
         await sb.from("enquiries").delete().eq("id", q.id); loadEnq(true);
