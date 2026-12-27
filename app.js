@@ -49,12 +49,49 @@
 
   // quote form -> WhatsApp
   K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => $('fType').appendChild(el('option', { value: c.name, textContent: c.name })));
-  K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => $('qType').appendChild(el('option', { value: c.name, textContent: c.name })));
-  $('quickForm').addEventListener('submit', (e) => {
+  // ---------- enquiry bar and pop-up: saved to the database ----------
+  const enqForms = [$('quickForm'), $('enqForm')];
+  enqForms.forEach((f) => K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => f.elements.type.appendChild(el('option', { value: c.name, textContent: c.name }))));
+  let enqDone = false;
+  enqForms.forEach((f) => f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    window.open(waLink('Hello Ami Events,\nName: ' + $('qName').value + '\nEvent: ' + $('qType').value +
-      '\nDate: ' + ($('qDate').value || '-')), '_blank');
-  });
+    const msg = f.querySelector('.qmsg'), btn = f.querySelector('button[type=submit]'), v = f.elements;
+    msg.className = 'qmsg';
+    if (v.website.value) { msg.textContent = ''; return; } // spam trap
+    const ph = v.phone.value.replace(/[^0-9+]/g, '');
+    if (ph.replace(/\D/g, '').length < 7) { msg.textContent = 'Please enter a valid mobile number.'; return; }
+    if (!sb) { msg.textContent = 'Could not send right now. Please call ' + phone.display + '.'; return; }
+    btn.disabled = true; msg.textContent = 'Sending...';
+    const { error } = await sb.from('enquiries').insert({
+      name: v.name.value.trim(), phone: ph, event_type: v.type.value, event_date: v.date.value.trim() || null,
+      message: (v.msg && v.msg.value.trim()) || null, source: f.dataset.src
+    });
+    btn.disabled = false;
+    if (error) { msg.textContent = 'Could not send right now. Please call ' + phone.display + '.'; return; }
+    enqDone = true;
+    try { localStorage.setItem('enqDone', '1'); } catch (x) {}
+    f.reset();
+    msg.className = 'qmsg ok'; msg.textContent = 'Thank you! We will call you back soon.';
+    if (f.id === 'enqForm') setTimeout(enqClose, 2500);
+  }));
+  const enq = $('enq');
+  function enqClose() { enq.hidden = true; document.body.classList.remove('modal'); }
+  function enqOpen() {
+    if (enqDone || !enq.hidden || document.body.classList.contains('modal') || $('panel').classList.contains('open') || $('lb').classList.contains('open')) return false;
+    enq.hidden = false; document.body.classList.add('modal'); return true;
+  }
+  $('enqX').onclick = enqClose;
+  enq.addEventListener('click', (e) => { if (e.target === enq) enqClose(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !enq.hidden) enqClose(); });
+  try { enqDone = localStorage.getItem('enqDone') === '1'; } catch (x) {}
+  let enqShown = false;
+  try { enqShown = sessionStorage.getItem('enqShown') === '1'; } catch (x) {}
+  if (!enqShown && !enqDone) {
+    const tryOpen = () => {
+      if (enqOpen()) { try { sessionStorage.setItem('enqShown', '1'); } catch (x) {} } else setTimeout(tryOpen, 5000);
+    };
+    setTimeout(tryOpen, 18000);
+  }
   $('msgForm').addEventListener('submit', (e) => {
     e.preventDefault();
     window.open(waLink('Hello Ami Events,\nName: ' + $('fName').value + '\nEvent: ' + $('fType').value +

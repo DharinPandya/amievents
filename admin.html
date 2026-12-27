@@ -130,6 +130,14 @@ button:disabled{opacity:.5;cursor:wait}
     </div>
     <div class="msg" id="gMsg"></div>
   </div>
+
+  <div class="card">
+    <h2>6. Enquiries <span id="enqN" class="hint"></span></h2>
+    <p class="hint">Messages sent from the website enquiry bar and pop-up. Newest first. Tap Call or WhatsApp to reply, then tick Done.</p>
+    <div class="msg" id="enqMsg"></div>
+    <div id="enqList"></div>
+    <div style="text-align:center;margin-top:12px"><button class="g" id="enqMore" hidden>Load more</button></div>
+  </div>
 </div>
 
 </div>
@@ -462,7 +470,42 @@ button:disabled{opacity:.5;cursor:wait}
     $("gMsg").textContent = error ? "Error: " + error.message : (v ? "Saved. The Google review button now uses this link." : "Cleared.");
   };
 
-  function refreshAll() { loadSections(); loadReviews(); loadVideos(); loadG(); }
+  // ---- enquiries ----
+  let ePage = 0; const EP = 30;
+  async function loadEnq(reset) {
+    if (reset) { ePage = 0; $("enqList").innerHTML = ""; }
+    const { data, count, error } = await sb.from("enquiries").select("*", { count: "exact" })
+      .order("created_at", { ascending: false }).range(ePage * EP, ePage * EP + EP - 1);
+    if (error) { $("enqMsg").textContent = "Could not load enquiries: " + error.message; return; }
+    const { count: open } = await sb.from("enquiries").select("id", { count: "exact", head: true }).eq("handled", false);
+    $("enqN").textContent = "(" + (open || 0) + " new, " + (count || 0) + " total)";
+    if (!(data || []).length && reset) $("enqList").appendChild(el("p", { className: "hint", textContent: "No enquiries yet." }));
+    (data || []).forEach((q) => {
+      const d = new Date(q.created_at);
+      const digits = (q.phone || "").replace(/\D/g, "");
+      const wa = "https://wa.me/" + (digits.length === 10 ? "91" + digits : digits) + "?text=" + encodeURIComponent("Hello " + q.name + ", this is Ami Events. Thank you for your enquiry.");
+      const row = el("div", { className: "sec" + (q.handled ? " child" : "") });
+      const nm = el("div", { className: "nm" });
+      nm.appendChild(document.createTextNode(q.name + " - " + q.phone));
+      nm.appendChild(el("small", { textContent: [q.event_type, q.event_date, q.message].filter(Boolean).join(" | ") }));
+      nm.appendChild(el("small", { textContent: d.toLocaleString() + (q.source ? " (" + q.source + ")" : "") }));
+      row.appendChild(nm);
+      row.appendChild(el("a", { href: "tel:" + q.phone }, [el("button", { className: "g s", type: "button", textContent: "Call" })]));
+      row.appendChild(el("a", { href: wa, target: "_blank", rel: "noopener" }, [el("button", { className: "s", type: "button", textContent: "WhatsApp" })]));
+      const cb = el("input", { type: "checkbox", checked: !!q.handled, title: "Done" });
+      cb.onchange = async () => { await sb.from("enquiries").update({ handled: cb.checked }).eq("id", q.id); loadEnq(true); };
+      row.appendChild(el("label", { className: "hint" }, [cb, " Done"]));
+      row.appendChild(el("button", { className: "d s", type: "button", textContent: "Delete", onclick: async () => {
+        if (!confirm("Delete this enquiry?")) return;
+        await sb.from("enquiries").delete().eq("id", q.id); loadEnq(true);
+      } }));
+      $("enqList").appendChild(row);
+    });
+    $("enqMore").hidden = !data || data.length < EP; ePage++;
+  }
+  $("enqMore").onclick = () => loadEnq(false);
+
+  function refreshAll() { loadSections(); loadReviews(); loadVideos(); loadG(); loadEnq(true); }
   gate();
 })();
 </script>
