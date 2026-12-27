@@ -20,8 +20,6 @@
   const tel = 'tel:' + phone.tel;
   const dir = K.MAPS_LINK || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(K.MAP_QUERY));
 
-  $('tbPhone').textContent = phone.display; $('tbPhone').href = tel;
-  $('tbMail').textContent = K.EMAIL; $('tbMail').href = 'mailto:' + K.EMAIL;
   $('tbLine').textContent = K.TOPLINE;
   ['callBtn', 'fabCall'].forEach((i) => ($(i).href = tel));
   ['waBtn', 'fabWa'].forEach((i) => ($(i).href = waLink('Hello Ami Events, I would like to know about your services.')));

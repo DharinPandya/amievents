@@ -417,3 +417,14 @@ header:not(.solid) .brand-t small{color:#f6d36b}
 header:not(.solid) .burger{color:#fff}
 @media(max-width:900px){.hero{padding-top:calc(34px + var(--tb) + 78px)}}
 header{z-index:60}
+
+/* no top contact strip: header sits at the very top */
+:root{--tb:0px}
+header,header.solid{top:0}
+.hero{padding-top:calc(70px + 78px)}
+@media(max-width:900px){.hero{padding-top:calc(34px + 78px)}}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:.82rem;font-weight:500;letter-spacing:.28em;text-transform:uppercase;color:#f6d36b;margin-bottom:18px}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'';width:42px;height:1px;background:#f6d36b;opacity:.7}
+@media(max-width:600px){.hero-eyebrow{font-size:.68rem;letter-spacing:.18em;gap:10px}.hero-eyebrow::before,.hero-eyebrow::after{width:22px}}
+@media(min-width:901px){.brand{margin-left:-12px}}
+@media(min-width:1280px){.brand{margin-left:-64px}}
