@@ -88,7 +88,7 @@
     const tryOpen = () => {
       if (enqOpen()) { try { sessionStorage.setItem('enqShown', '1'); } catch (x) {} } else setTimeout(tryOpen, 5000);
     };
-    setTimeout(tryOpen, 18000);
+    setTimeout(tryOpen, 1200);
   }
   $('msgForm').addEventListener('submit', (e) => {
     e.preventDefault();
