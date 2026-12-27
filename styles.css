@@ -401,3 +401,19 @@ footer{background:var(--maroon-d);color:#ecd9df;padding:34px 0;font-size:.9rem}
 @media(max-width:560px){.ogrid{grid-template-columns:1fr}.ogrid .scard{min-height:340px}}
 .beyond .wrap{max-width:1560px;padding-left:40px;padding-right:40px}
 @media(max-width:600px){.beyond .wrap{padding-left:16px;padding-right:16px}}
+
+/* transparent header over the first screen, solid after scrolling */
+:root{--tb:36px}
+.topbar{position:absolute;top:0;left:0;right:0;z-index:51;background:transparent;color:#fbe9b8;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+header{position:fixed;top:var(--tb);left:0;right:0;background:transparent;backdrop-filter:none;box-shadow:none;transition:top .3s,background .3s,box-shadow .3s}
+header.solid{top:0;background:rgba(255,253,249,.96);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--line)}
+.hero{padding-top:calc(70px + var(--tb) + 78px)}
+@media(min-width:901px){
+  header:not(.solid) nav a{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+  header:not(.solid) nav a.btn{text-shadow:none}
+}
+header:not(.solid) .brand-t b{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+header:not(.solid) .brand-t small{color:#f6d36b}
+header:not(.solid) .burger{color:#fff}
+@media(max-width:900px){.hero{padding-top:calc(34px + var(--tb) + 78px)}}
+header{z-index:60}

@@ -99,8 +99,12 @@
   });
 
   // ---------- nav ----------
-  $('burger').onclick = () => $('menu').classList.toggle('open');
-  $('menu').addEventListener('click', () => $('menu').classList.remove('open'));
+  const hdr = document.getElementById('top');
+  const hdrState = () => hdr.classList.toggle('solid', window.scrollY > 40 || $('menu').classList.contains('open'));
+  window.addEventListener('scroll', hdrState, { passive: true });
+  $('burger').onclick = () => { $('menu').classList.toggle('open'); hdrState(); };
+  $('menu').addEventListener('click', () => { $('menu').classList.remove('open'); hdrState(); });
+  hdrState();
 
   // ---------- lightbox ----------
   let lbList = [], lbIdx = 0;
