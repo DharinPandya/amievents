@@ -487,7 +487,8 @@ button:disabled{opacity:.5;cursor:wait}
       const row = el("div", { className: "sec" + (q.handled ? " child" : "") });
       const nm = el("div", { className: "nm" });
       nm.appendChild(document.createTextNode(q.name + " - " + q.phone));
-      nm.appendChild(el("small", { textContent: [q.event_type, q.event_date, q.message].filter(Boolean).join(" | ") }));
+      const ed = /^\d{4}-\d{2}-\d{2}$/.test(q.event_date || "") ? new Date(q.event_date + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : q.event_date;
+      nm.appendChild(el("small", { textContent: [q.event_type, ed ? "Event date: " + ed : "", q.message].filter(Boolean).join(" | ") }));
       nm.appendChild(el("small", { textContent: d.toLocaleString() + (q.source ? " (" + q.source + ")" : "") }));
       row.appendChild(nm);
       row.appendChild(el("a", { href: "tel:" + q.phone }, [el("button", { className: "g s", type: "button", textContent: "Call" })]));

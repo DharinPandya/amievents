@@ -50,6 +50,16 @@
   // ---------- enquiry bar and pop-up: saved to the database ----------
   const enqForms = [$('quickForm'), $('enqForm')];
   enqForms.forEach((f) => K.CATALOG.concat([{ name: 'Other' }]).forEach((c) => f.elements.type.appendChild(el('option', { value: c.name, textContent: c.name }))));
+  // event date: tap to open a calendar (shows the placeholder until a date is picked)
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  enqForms.forEach((f) => {
+    const d = f.elements.date;
+    const asDate = () => { d.type = 'date'; d.min = today; try { if (d.showPicker) d.showPicker(); } catch (x) {} };
+    d.addEventListener('focus', asDate);
+    d.addEventListener('click', asDate);
+    d.addEventListener('blur', () => { if (!d.value) d.type = 'text'; });
+    f.addEventListener('reset', () => setTimeout(() => { d.type = 'text'; }, 0));
+  });
   let enqDone = false;
   enqForms.forEach((f) => f.addEventListener('submit', async (e) => {
     e.preventDefault();
