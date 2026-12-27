@@ -44,6 +44,9 @@
 
     // Categories. "cover" is the default cover picture; the admin page can replace it any time.
     // Names must match the category names in the admin page.
+    // Shown in the 'Beyond weddings' section instead of the services strip (names must match the admin page).
+    OTHER_DAYS: ['Corporate Events', 'Birthdays', 'Anniversaries', 'Carnivals'],
+    TICKER: ['Weddings', 'Haldi', 'Mehndi', 'Sangeet Sandhya', 'Receptions', 'Engagements', 'Birthdays', 'Anniversaries', 'Corporate Events', 'Reunions', 'Cultural Events'],
     CATALOG: [
       {
         name: 'Traditional Weddings', cover: 'images/p8.jpg',
@@ -80,6 +83,21 @@
         name: 'Corporate Events', cover: 'images/p11.jpg',
         desc: 'Professional events with a touch of Indian culture for businesses and organizations.',
         features: ['Launch Events', 'Awards Ceremonies', 'Cultural Programs', 'Team Celebrations']
+      },
+      {
+        name: 'Birthdays',
+        desc: 'Candles, balloons and a celebration made just for them, for every age and every theme.',
+        features: ['Theme Decoration', 'Balloon & Backdrop Design', 'Games & Entertainment']
+      },
+      {
+        name: 'Anniversaries',
+        desc: 'From an intimate dinner to a full family party, set up beautifully for the two of you.',
+        features: ['Stage & Backdrop', 'Flowers & Lighting', 'Cake & Entry Moments']
+      },
+      {
+        name: 'Carnivals',
+        desc: 'Stalls, games and food counters set up for lively crowds and happy families.',
+        features: ['Stall Setup', 'Games & Activities', 'Food Counters']
       },
       {
         name: 'Reunion Events', cover: 'images/p3.jpg',

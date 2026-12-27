@@ -375,3 +375,29 @@ footer{background:var(--maroon-d);color:#ecd9df;padding:34px 0;font-size:.9rem}
 .marq{margin:0 calc(50% - 50vw);padding-left:0;padding-right:0}
 .marq-track{padding-left:22px}
 @media(min-width:901px){.brand{margin-left:-34px}}
+
+/* event type ticker */
+.ticker{overflow:hidden;background:var(--maroon-d);color:#f6d36b;padding:15px 0;border-top:1px solid rgba(246,211,107,.25);border-bottom:1px solid rgba(246,211,107,.25)}
+.tk-track{display:flex;width:max-content;animation:tk 38s linear infinite}
+.ticker:hover .tk-track{animation-play-state:paused}
+.tk-set{display:flex;align-items:center;flex:0 0 auto}
+.tk-set span{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;padding:0 22px;white-space:nowrap}
+.tk-set i{font-style:normal;font-size:.9rem;opacity:.75}
+@keyframes tk{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.tk-track{animation:none}}
+/* beyond weddings */
+.beyond{background:#fbf6ee}
+.beyond[hidden]{display:none}
+.beyond .head h2 .it{font-style:italic;color:#b8893b}
+.ogrid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
+.ogrid .scard{aspect-ratio:auto;min-height:540px;border-radius:0;clip-path:polygon(34px 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%,0 34px);box-shadow:none}
+.ogrid .scard:nth-child(4n+1),.ogrid .scard:nth-child(4n+4){grid-column:span 4}
+.ogrid .scard:nth-child(4n+2),.ogrid .scard:nth-child(4n+3){grid-column:span 2}
+.ogrid .scard:hover{transform:none}
+.ogrid .scard h3{font-size:2.6rem}
+.ogrid .scard .ov{padding:30px 30px 44px}
+.ogrid .scard:nth-child(4n+2) h3,.ogrid .scard:nth-child(4n+3) h3{font-size:2.1rem}
+@media(max-width:900px){.ogrid{grid-template-columns:1fr 1fr;gap:14px}.ogrid .scard{grid-column:span 1!important;min-height:380px}.ogrid .scard h3{font-size:1.6rem!important}.ogrid .scard .ov{padding:18px 18px 34px}.tk-set span{font-size:1.35rem}}
+@media(max-width:560px){.ogrid{grid-template-columns:1fr}.ogrid .scard{min-height:340px}}
+.beyond .wrap{max-width:1560px;padding-left:40px;padding-right:40px}
+@media(max-width:600px){.beyond .wrap{padding-left:16px;padding-right:16px}}

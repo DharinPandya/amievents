@@ -167,7 +167,14 @@
   }
 
   async function renderSections() {
-    const tree = await loadTree();
+    const all = await loadTree();
+    const oth = (K.OTHER_DAYS || []).map(K.norm);
+    const tree = all.filter((s) => oth.indexOf(K.norm(s.name)) < 0);
+    const others = oth.map((n) => all.find((s) => K.norm(s.name) === n)).filter(Boolean);
+    const og = $('otherGrid'); og.innerHTML = '';
+    others.forEach((s) => og.appendChild(card(s, null)));
+    $('beyond').hidden = !others.length;
+    markReveal(og);
     const grid = $('sectionGrid');
     grid.innerHTML = '';
     tree.forEach((s) => grid.appendChild(card(s, null)));
@@ -175,6 +182,13 @@
     if (tree.length > 2) tree.forEach((s) => { const c = card(s, null); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; c.classList.add('dup'); grid.appendChild(c); });
     strip();
   }
+
+  // ---------- event type ticker ----------
+  (function () {
+    const t = $('tkTrack'); if (!t || !K.TICKER) return;
+    const one = () => { const d = el('div', { className: 'tk-set' }); K.TICKER.forEach((x) => { d.appendChild(el('span', { textContent: x })); d.appendChild(el('i', { textContent: '\u2726' })); }); return d; };
+    t.appendChild(one()); t.appendChild(one());
+  })();
 
   // ---------- services strip: slow auto-scroll, loops, drag or swipe to move ----------
   let stripOn = false;
@@ -350,7 +364,7 @@
   }
 
   // ---------- fade-up on scroll ----------
-  const REVEAL = '.head,.about>div,.about-img,.val,.mini div,.grid .scard,.vtabs,.car,.cbox,.vmore,.foot,.dots';
+  const REVEAL = '.head,.about>div,.about-img,.val,.mini div,.grid .scard,.ogrid .scard,.vtabs,.car,.cbox,.vmore,.foot,.dots';
   const revIO = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver((es) => {
     es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revIO.unobserve(e.target); } });
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;
